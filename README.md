@@ -4,13 +4,13 @@ Step-by-step bring-up of the bxCAN peripheral on the STM32F407G-DISC1 (STM32F407
 
 ## Hardware Setup
 
-![STM32F407G-DISC1](STM32F407G-DISC1.png)
+<img src="docs/images/STM32F407G-DISC1.jpg" alt="STM32F407G-DISC1 board" width="500">
 
 ## Steps
 
 | Step | Content | Status | Doc |
 |---|---|---|---|
-| 1 | CAN1 loopback at 500 kbit/s, interrupt-driven RX, SWV logging | Done | [step-01](docs/step-01-loopback-baseline.md) |
+| 1 | CAN1 loopback at 0.5 Mbit/s, interrupt-driven RX, SWV logging | Done | [step-01](docs/step-01-loopback-baseline.md) |
 | 2 | Refactor into a `can_app` module, filter accept/reject tests | Planned | |
 | 3 | 10,000-frame stress test, TX-to-RX latency measurement | Planned | |
 | 4 | Bit timing calculator (Python) checked against the hardware config | Planned | |
