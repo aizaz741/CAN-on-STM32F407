@@ -4,7 +4,7 @@ Step-by-step bring-up of the bxCAN peripheral on the STM32F407G-DISC1 (STM32F407
 
 ## Hardware Setup
 
-<img src="docs/images/STM32F407G-DISC1.jpg" alt="STM32F407G-DISC1 board" width="500">
+<img src="docs/images/STM32F407G-DISC1.jpg" alt="STM32F407G-DISC1 board" width="300">
 
 ## Steps
 
