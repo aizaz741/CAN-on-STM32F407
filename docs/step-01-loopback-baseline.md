@@ -56,7 +56,7 @@ The CAN peripheral is clocked by APB1 at 42 MHz.
 
 ## Result
 
-<img src="images/step01-swv-output.png" alt="SWV console output, step 1" width="700">
+<img src="images/step01-swv-output.png" alt="SWV console output, step 1" width="1200">
 
 16 frames sent, 16 received, 0 errors, every payload identical. The counter in the payload is one lower than the tx count at the time of printing, because the counter is written into the frame before the tx count is incremented.
 
