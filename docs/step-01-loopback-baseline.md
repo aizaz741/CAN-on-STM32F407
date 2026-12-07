@@ -49,6 +49,8 @@ flowchart TD
 
 The CAN peripheral is clocked by APB1 at 42 MHz.
 
+<img src="images/step01-CAN1-parameter-config.png" alt="CAN1 paramter configuration, step 1" width="400">
+
 | Parameter | Value | Note |
 |---|---|---|
 | Prescaler | 6 | Divides the CAN peripheral clock (APB1 = 42 MHz) to make the tq clock. 42 MHz / 6 = 7 MHz. |
@@ -59,8 +61,6 @@ The CAN peripheral is clocked by APB1 at 42 MHz.
 | Time for one Bit | 2000 ns | Computed: (1 + BS1 + BS2) × tq = 14 × 142.857 ns. The extra 1 tq is the fixed sync segment. |
 | Baud Rate | 500 kbit/s | Computed: 1 / 2000 ns. |
 | Sample point | 85.7 % | The sample point is at (1 + BS1) / total = (1 + 11) / 14 ≈ 85.7% of the bit. |
-
-<img src="images/step01-CAN1-parameter-config.png" alt="CAN1 paramter configuration, step 1" width="600">
 
 ## Other CAN settings
 
@@ -83,6 +83,6 @@ The CAN peripheral is clocked by APB1 at 42 MHz.
 
 ## Result
 
-<img src="images/step01-swv-output.png" alt="SWV console output, step 1" width="1400">
+<img src="images/step01-swv-output.png" alt="SWV console output, step 1" width="1000">
 
 16 frames sent, 16 received, 0 errors, every payload identical. The counter in the payload is one lower than the tx count at the time of printing, because the counter is written into the frame before the tx count is incremented.
