@@ -2,9 +2,9 @@
 
 Implementing bxCAN peripheral on the STM32F407G-DISC1 (STM32F407VGT6), using STM32CubeIDE and the HAL. Each step adds one layer, from a minimal loopback test towards a real two-node bus with error handling.
 
-## Hardware and tools
+<img align="right" src="docs/images/STM32F407G-DISC1.jpg" alt="STM32F407G-DISC1 board running the CAN loopback test" width="200">
 
-<img align="right" src="docs/images/STM32F407G-DISC1.jpg" alt="STM32F407G-DISC1 board running the CAN loopback test" width="260">
+## Hardware and tools
 
 - STM32F407G-DISC1
 - STM32CubeIDE 1.15.1, STM32 HAL
