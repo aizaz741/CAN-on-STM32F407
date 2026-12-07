@@ -1,24 +1,49 @@
 # Step 1: CAN1 loopback baseline
 
-## Goal
+## Objective
 
-Show that CAN1 on the STM32F407 is configured correctly and that firmware can transmit a frame, have it pass the acceptance filter, and receive it by interrupt with the data intact. Loopback mode makes this possible on a single board without a transceiver or a second node.
+- To configure CAN1 peripheral on the STM32F407 correctly.
+- Transmit a frame, pass it through the acceptance filter, and receive it by interrupt, and verify that the received payload matches the transmitted one.
 
 ## Data path
 
+Loopback mode makes this possible on a single board without a transceiver or a second node.
+
+```mermaid
+flowchart TD
+    subgraph TX["Main loop: transmit"]
+        A["HAL_CAN_AddTxMessage()"]
+    end
+
+    subgraph CAN["bxCAN peripheral"]
+        B["TX mailbox"] --> C["Internal loopback"]
+        C --> D["Acceptance filter"]
+        D --> E["RX FIFO0"]
+    end
+
+    subgraph ISR["Interrupt context"]
+        F["RxFifo0MsgPendingCallback()<br/>reads frame, sets rxFlag"]
+    end
+
+    subgraph RX["Main loop: receive"]
+        G["Print frame, compare payload,<br/>toggle LED"]
+    end
+
+    A --> B
+    E -->|"message pending interrupt"| F
+    F -->|"rxFlag = 1"| G
 ```
-main loop                  bxCAN peripheral                          ISR
----------                  ----------------                          ---
-AddTxMessage() --> TX mailbox --> (internal loopback) --> filter --> RX FIFO0
-                                                                       |
-                                                    interrupt: message pending
-                                                                       |
-                                       HAL_CAN_RxFifo0MsgPendingCallback()
-                                         reads the frame, sets rxFlag
-                                                                       |
-main loop sees rxFlag <------------------------------------------------+
-prints the frame, compares payload, toggles LED
-```
+
+## Configuration summary
+
+| Item | Value |
+|---|---|
+| System clock | 168 MHz (HSE 8 MHz, PLL) |
+| APB1 (CAN clock) | 42 MHz |
+| Prescaler / BS1 / BS2 / SJW | 6 / 11 tq / 2 tq / 1 tq |
+| Bit rate | 500 kbit/s (14 tq per bit, sample point 85.7 %) |
+| Mode | Loopback |
+| CAN1 pins | PD0 (RX), PD1 (TX) |
 
 ## Bit timing
 
@@ -26,24 +51,26 @@ The CAN peripheral is clocked by APB1 at 42 MHz.
 
 | Parameter | Value | Note |
 |---|---|---|
-| Prescaler | 6 | 42 MHz / 6 = 7 MHz tq clock |
-| Time quantum | 142.857 ns | 1 / 7 MHz |
-| BS1 | 11 tq | before the sample point |
-| BS2 | 2 tq | after the sample point |
-| SJW | 1 tq | resynchronization jump width |
-| Bit time | 14 tq = 2 us | 1 sync tq + BS1 + BS2 |
-| Bit rate | 500 kbit/s | 1 / 2 us |
-| Sample point | 85.7 % | (1 + 11) / 14 |
+| Prescaler | 6 | Divides the CAN peripheral clock (APB1 = 42 MHz) to make the tq clock. 42 MHz / 6 = 7 MHz. |
+| Time quantum | 142.857 ns | Computed: 1 / 7 MHz. This is the length of one tq |
+| Bit Segment 1 (BS1) | 11 tq | Time before the sample point. It absorbs cable delay and clock mismatch between nodes. |
+| Bit Segment 2 (BS2) | 2 tq | Time after the sample point. It leaves room for resynchronization and for the bit to finish. |
+| Resync Jump Width (SJW) | 1 tq | How many tq a node may stretch or shrink a bit to re-align with the sender's edges. 1 is fine for a short bus with accurate clocks. |
+| Time for one Bit | 2000 ns | Computed: (1 + BS1 + BS2) × tq = 14 × 142.857 ns. The extra 1 tq is the fixed sync segment. |
+| Baud Rate | 500 kbit/s | Computed: 1 / 2000 ns. |
+| Sample point | 85.7 % | The sample point is at (1 + BS1) / total = (1 + 11) / 14 ≈ 85.7% of the bit. |
+
+<img src="images/step01-CAN1-parameter-config.png" alt="CAN1 paramter configuration, step 1" width="600">
 
 ## Other CAN settings
 
 | Setting | Value | Reason |
 |---|---|---|
 | Mode | Loopback | no transceiver or second node needed |
-| Automatic bus-off management | Enabled | hardware recovers from bus-off |
-| Automatic retransmission | Enabled | normal CAN behavior |
-| Receive FIFO locked | Disabled | newest frame overwrites oldest if full |
-| Transmit FIFO priority | Disabled | lowest ID goes out first |
+| Automatic bus-off management | Enabled | If a node's transmit error counter exceeds 255, it goes "bus-off" and stops talking. |
+| Automatic retransmission | Enabled | If a frame loses arbitration or gets no ACK can be retransmissited. |
+| Receive FIFO locked | Disabled | If the FIFO fills up, the newest message overwrites the oldest. If Enabled, new messages are dropped and the old ones are kept. |
+| Transmit FIFO priority | Disabled | Disable means the mailbox with the lowest ID goes out first. Enable sends in request order (chronological). |
 | Filter | bank 0, mask mode, mask 0 | accepts every frame |
 
 ## Firmware behavior
@@ -51,31 +78,11 @@ The CAN peripheral is clocked by APB1 at 42 MHz.
 - Every 500 ms a frame with ID `0x123` (standard, 8 bytes) is sent. Bytes 0 to 3 hold a running counter, bytes 4 to 7 hold `DE AD BE EF`.
 - The RX interrupt callback reads the frame from FIFO0 and sets a flag. Printing is done in the main loop to keep the ISR short.
 - The main loop compares the received payload with the transmitted one and prints the result together with tx, rx and error counters.
-- Debug output goes through ITM (SWV), because the on-board ST-LINK provides no virtual COM port.
+- Debug output through Serial Wire Viewer (SWV/ITM), because the on-board ST-LINK of STM32F407G-DISC1 provides no virtual COM port.
 - If initialization fails, `Error_Handler()` lights the red LED.
 
 ## Result
 
-<img src="images/step01-swv-output.png" alt="SWV console output, step 1" width="1200">
+<img src="images/step01-swv-output.png" alt="SWV console output, step 1" width="1400">
 
 16 frames sent, 16 received, 0 errors, every payload identical. The counter in the payload is one lower than the tx count at the time of printing, because the counter is written into the frame before the tx count is incremented.
-
-## What this proves, and what it does not
-
-Proven:
-
-- The clock tree and bit timing values are accepted by the peripheral.
-- Initialization, start, TX mailbox handling and the RX interrupt path work.
-- An accept-all filter delivers frames to FIFO0.
-- Payload integrity holds through the internal path.
-
-Not proven:
-
-- That the 0.5 Mbit/s timing works on a real wire (propagation delay, sample point margin).
-- Arbitration, ACK behavior and error frames, since no second node is involved.
-- Transceiver and pin behavior.
-- Filter rejection, because the filter accepts everything. This is the first item of Step 2.
-
-## Next
-
-Step 2 moves the CAN code into its own module and adds filter tests with pass/fail results.
