@@ -4,7 +4,7 @@ Implementing bxCAN peripheral on the STM32F407G-DISC1 (STM32F407VGT6), using STM
 
 ## Hardware and tools
 
-<img align="right" src="docs/images/STM32F407G-DISC1.jpg" alt="STM32F407G-DISC1 board running the CAN loopback test" width="100">
+<img align="right" src="docs/images/STM32F407G-DISC1.jpg" alt="STM32F407G-DISC1 board running the CAN loopback test" width="150">
 
 - STM32F407G-DISC1
 - STM32CubeIDE 1.15.1, STM32 HAL
