@@ -4,16 +4,18 @@ Implementing bxCAN peripheral on the STM32F407G-DISC1 (STM32F407VGT6), using STM
 
 ## Hardware and tools
 
-- STM32F407G-DISC1 (no external CAN transceiver needed for Step 1)
+<img align="right" src="docs/images/STM32F407G-DISC1.jpg" alt="STM32F407G-DISC1 board running the CAN loopback test" width="260">
+
+- STM32F407G-DISC1
 - STM32CubeIDE 1.15.1, STM32 HAL
 - Debug output through Serial Wire Viewer (SWV/ITM) as the on-board ST-LINK has no virtual COM port
 
-<img src="docs/images/STM32F407G-DISC1.jpg" alt="STM32F407G-DISC1 board" width="225">
+<br clear="right">
 
 ## Steps
 
 | Step | Content | Doc |
-|---|---|---|---|
+|---|---|---|
 | 1 | CAN1 loopback at 0.5 Mbit/s, interrupt-driven RX, SWV logging | [step-01](docs/step-01-loopback-baseline.md) |
 | 2 | Refactor into a `can_app` module, filter accept/reject tests | Planned |
 | 3 | 10,000-frame stress test, TX-to-RX latency measurement | Planned | |
