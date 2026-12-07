@@ -11,27 +11,21 @@ Loopback mode makes this possible on a single board without a transceiver or a s
 
 ```mermaid
 flowchart TD
-    subgraph TX["Main loop: transmit"]
-        A["HAL_CAN_AddTxMessage()"]
-    end
+    A["Main loop<br/>HAL_CAN_AddTxMessage()"]:::app
+    B["bxCAN<br/>TX mailbox"]:::hw
+    C["bxCAN<br/>Internal loopback"]:::hw
+    D["bxCAN<br/>Acceptance filter"]:::hw
+    E["bxCAN<br/>RX FIFO0"]:::hw
+    F["Interrupt<br/>RxFifo0MsgPendingCallback()<br/>reads frame, sets rxFlag"]:::isr
+    G["Main loop<br/>Print frame, compare payload,<br/>toggle LED"]:::app
 
-    subgraph CAN["bxCAN peripheral"]
-        B["TX mailbox"] --> C["Internal loopback"]
-        C --> D["Acceptance filter"]
-        D --> E["RX FIFO0"]
-    end
-
-    subgraph ISR["Interrupt context"]
-        F["RxFifo0MsgPendingCallback()<br/>reads frame, sets rxFlag"]
-    end
-
-    subgraph RX["Main loop: receive"]
-        G["Print frame, compare payload,<br/>toggle LED"]
-    end
-
-    A --> B
-    E -->|"message pending interrupt"| F
+    A --> B --> C --> D --> E
+    E -->|"message pending"| F
     F -->|"rxFlag = 1"| G
+
+    classDef app fill:#388bfd33,stroke:#388bfd
+    classDef hw fill:#8b949e33,stroke:#8b949e
+    classDef isr fill:#d2992233,stroke:#d29922
 ```
 
 ## Configuration summary
@@ -49,7 +43,7 @@ flowchart TD
 
 The CAN peripheral is clocked by APB1 at 42 MHz.
 
-<img src="images/step01-CAN1-parameter-config.png" alt="CAN1 paramter configuration, step 1" width="400">
+<img src="images/step01-CAN1-parameter-config.png" alt="CAN1 paramter configuration, step 1" width="500">
 
 | Parameter | Value | Note |
 |---|---|---|
@@ -83,6 +77,6 @@ The CAN peripheral is clocked by APB1 at 42 MHz.
 
 ## Result
 
-<img src="images/step01-swv-output.png" alt="SWV console output, step 1" width="1000">
+<img src="images/step01-swv-output.png" alt="SWV console output, step 1" width="1300">
 
 16 frames sent, 16 received, 0 errors, every payload identical. The counter in the payload is one lower than the tx count at the time of printing, because the counter is written into the frame before the tx count is incremented.
