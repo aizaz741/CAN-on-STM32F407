@@ -18,7 +18,7 @@
 /* USER CODE END Header */
 /* Includes ------------------------------------------------------------------*/
 #include "main.h"
-
+#include "can_app.h"
 /* Private includes ----------------------------------------------------------*/
 /* USER CODE BEGIN Includes */
 #include <stdio.h>
@@ -50,15 +50,6 @@
 CAN_HandleTypeDef hcan1;
 
 /* USER CODE BEGIN PV */
-static CAN_TxHeaderTypeDef txHeader;
-static uint8_t  txData[8];
-static uint32_t txMailbox;
-
-static CAN_RxHeaderTypeDef rxHeader;
-static uint8_t  rxData[8];
-static volatile uint8_t rxFlag = 0;   /* set in ISR, cleared in main loop */
-
-static uint32_t txCount = 0, rxCount = 0, errCount = 0;
 /* USER CODE END PV */
 
 /* Private function prototypes -----------------------------------------------*/
@@ -66,7 +57,6 @@ void SystemClock_Config(void);
 static void MX_GPIO_Init(void);
 static void MX_CAN1_Init(void);
 /* USER CODE BEGIN PFP */
-static void CAN_FilterConfig(void);
 /* USER CODE END PFP */
 
 /* Private user code ---------------------------------------------------------*/
@@ -111,19 +101,8 @@ int main(void)
   MX_GPIO_Init();
   MX_CAN1_Init();
   /* USER CODE BEGIN 2 */
-  printf("\r\n=== bxCAN loopback test, 500 kbit/s ===\r\n");
-
-  CAN_FilterConfig();
-
-  if (HAL_CAN_Start(&hcan1) != HAL_OK) Error_Handler();
-  if (HAL_CAN_ActivateNotification(&hcan1, CAN_IT_RX_FIFO0_MSG_PENDING) != HAL_OK) Error_Handler();
-
-  txHeader.StdId = 0x123;
-  txHeader.ExtId = 0;
-  txHeader.IDE   = CAN_ID_STD;
-  txHeader.RTR   = CAN_RTR_DATA;
-  txHeader.DLC   = 8;
-  txHeader.TransmitGlobalTime = DISABLE;
+  printf("\r\n=== bxCAN loopback, 500 kbit/s ===\r\n");
+  if (can_app_init(&hcan1) != HAL_OK) Error_Handler();
   /* USER CODE END 2 */
 
   /* Infinite loop */
@@ -133,37 +112,29 @@ int main(void)
     /* USER CODE END WHILE */
 
     /* USER CODE BEGIN 3 */
-    static uint32_t lastTx = 0;
+	  static uint32_t lastTx = 0, seq = 0;
 
-    if (HAL_GetTick() - lastTx >= TX_PERIOD_MS)
-    {
-      lastTx = HAL_GetTick();
+	  if (HAL_GetTick() - lastTx >= TX_PERIOD_MS)
+	  {
+	    lastTx = HAL_GetTick();
+	    can_frame_t tx = { .id = 0x123, .ext = false, .dlc = 8,
+	      .data = { (uint8_t)seq, (uint8_t)(seq >> 8), (uint8_t)(seq >> 16),
+	                (uint8_t)(seq >> 24), 0xDE, 0xAD, 0xBE, 0xEF } };
+	    can_app_send(&tx);
+	    seq++;
+	  }
 
-      txData[0] = (uint8_t)(txCount);
-      txData[1] = (uint8_t)(txCount >> 8);
-      txData[2] = (uint8_t)(txCount >> 16);
-      txData[3] = (uint8_t)(txCount >> 24);
-      txData[4] = 0xDE; txData[5] = 0xAD; txData[6] = 0xBE; txData[7] = 0xEF;
-
-      if (HAL_CAN_AddTxMessage(&hcan1, &txHeader, txData, &txMailbox) == HAL_OK)
-        txCount++;
-      else
-        errCount++;
-    }
-
-    if (rxFlag)
-    {
-      rxFlag = 0;
-      rxCount++;
-
-      printf("RX id=0x%03lX dlc=%lu data=", rxHeader.StdId, rxHeader.DLC);
-      for (uint32_t i = 0; i < rxHeader.DLC; i++) printf("%02X ", rxData[i]);
-      printf(" [%s]  tx=%lu rx=%lu err=%lu\r\n",
-             (memcmp(rxData, txData, 8) == 0) ? "OK" : "MISMATCH",
-             txCount, rxCount, errCount);
-
-      HAL_GPIO_TogglePin(LED_GREEN_PORT, LED_GREEN_PIN);
-    }
+	  can_frame_t rx;
+	  while (can_app_receive(&rx))
+	  {
+	    can_stats_t s = can_app_get_stats();
+	    printf("RX id=0x%03lX dlc=%u data=", (unsigned long)rx.id, rx.dlc);
+	    for (uint8_t i = 0; i < rx.dlc; i++) printf("%02X ", rx.data[i]);
+	    printf(" tx=%lu rx=%lu err=%lu drop=%lu\r\n",
+	           (unsigned long)s.tx_ok, (unsigned long)s.rx_ok,
+	           (unsigned long)s.tx_err, (unsigned long)s.rx_dropped);
+	    HAL_GPIO_TogglePin(LED_GREEN_PORT, LED_GREEN_PIN);
+	  }
     /* USER CODE END 3 */
   }
 }
@@ -281,29 +252,6 @@ static void MX_GPIO_Init(void)
 }
 
 /* USER CODE BEGIN 4 */
-static void CAN_FilterConfig(void)
-{
-  CAN_FilterTypeDef f = {0};
-
-  f.FilterBank           = 0;
-  f.FilterMode           = CAN_FILTERMODE_IDMASK;
-  f.FilterScale          = CAN_FILTERSCALE_32BIT;
-  f.FilterIdHigh         = 0x0000;
-  f.FilterIdLow          = 0x0000;
-  f.FilterMaskIdHigh     = 0x0000;   /* mask = 0 -> every bit is "don't care" -> accept all */
-  f.FilterMaskIdLow      = 0x0000;
-  f.FilterFIFOAssignment = CAN_RX_FIFO0;
-  f.FilterActivation     = ENABLE;
-  f.SlaveStartFilterBank = 14;       /* banks 0-13 for CAN1, 14-27 for CAN2 */
-
-  if (HAL_CAN_ConfigFilter(&hcan1, &f) != HAL_OK) Error_Handler();
-}
-
-void HAL_CAN_RxFifo0MsgPendingCallback(CAN_HandleTypeDef *hcan)
-{
-  if (HAL_CAN_GetRxMessage(hcan, CAN_RX_FIFO0, &rxHeader, rxData) == HAL_OK)
-    rxFlag = 1;
-}
 /* USER CODE END 4 */
 
 /**
