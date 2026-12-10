@@ -19,6 +19,7 @@
 /* Includes ------------------------------------------------------------------*/
 #include "main.h"
 #include "can_app.h"
+#include "can_selftest.h"
 /* Private includes ----------------------------------------------------------*/
 /* USER CODE BEGIN Includes */
 #include <stdio.h>
@@ -103,6 +104,7 @@ int main(void)
   /* USER CODE BEGIN 2 */
   printf("\r\n=== bxCAN loopback, 500 kbit/s ===\r\n");
   if (can_app_init(&hcan1) != HAL_OK) Error_Handler();
+  if (!can_selftest_run()) HAL_GPIO_WritePin(LED_RED_PORT, LED_RED_PIN, GPIO_PIN_SET);
   /* USER CODE END 2 */
 
   /* Infinite loop */
