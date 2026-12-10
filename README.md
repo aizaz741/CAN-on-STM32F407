@@ -30,6 +30,20 @@ Step 1 runs in **loopback mode**. It checks the clock and bit timing configurati
 ```
 RX id=0x123 dlc=8 data=8D 00 00 00 DE AD BE EF  [OK]  tx=142 rx=142 err=0
 ```
+## Step 2 Scope
+
+Step 2 reorganizes the Step 1 code by moving all CAN logic out of `main.c` into `can_app` (init, send, receive, filter helpers, counters). Received frames now go through a 16-entry ring buffer filled by the RX interrupt, which fixes the Step 1 weakness where a second frame arriving early could overwrite the first without any error.
+
+A self-test then checks the hardware acceptance filter in two phases. Phase A uses an accept-all filter as a control, and all 7 test frames must arrive. Phase B uses a mask filter for IDs `0x120` to `0x12F`, and only frames in that range may arrive, while out-of-range IDs and an extended frame with matching ID bits must be dropped. Each frame is compared byte by byte on reception.
+
+```text
+--- Phase B: std mask id=0x120 mask=0x7F0 ---
+  [PASS] std 0x123 inside range       id=0x00000123 STD expect=RX   got=RX
+  [PASS] std 0x11F just below         id=0x0000011F STD expect=DROP got=DROP
+  [PASS] ext, STID bits match 0x123   id=0x048C0000 EXT expect=DROP got=DROP
+--- Self-test PASSED ---
+RX id=0x123 dlc=8 data=E6 01 00 00 DE AD BE EF  tx=501 rx=497 err=0 drop=0
+```
 
 ## License
 
