@@ -76,7 +76,7 @@ After the self-test the normal 500 ms stream continues:
 
 After about 500 frames:
 
-<img src="images/step02-swv-output2.png" alt="SWV console output1, step 2" width="600">
+<img src="images/step02-swv-output2.png" alt="SWV console output2, step 2" width="600">
 
 - `tx` and `rx` are still 4 apart (501 vs 497). That gap never grows, so no frame has been lost since the test.
 - `err=0 drop=0` means no send errors and no overflow in the receive queue.
