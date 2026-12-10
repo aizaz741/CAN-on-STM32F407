@@ -17,7 +17,7 @@ Implementing bxCAN peripheral on the STM32F407G-DISC1 (STM32F407VGT6), using STM
 | Step | Content | Doc |
 |---|---|---|
 | 1 | CAN1 loopback at 0.5 Mbit/s, interrupt-driven RX, SWV logging | [step-01](docs/step-01-loopback-baseline.md) |
-| 2 | Refactor into a `can_app` module, filter accept/reject tests | Planned |
+| 2 | Refactor into a `can_app` module, filter accept/reject tests | [step-02](docs/step-02-can-app-module-and-filter-tests.md) |
 | 3 | 10,000-frame stress test, TX-to-RX latency measurement | Planned | |
 | 4 | Bit timing calculator (Python) checked against the hardware config | Planned |
 | 5 | Real bus: CAN1 and CAN2 on one board with two transceivers | Planned |
