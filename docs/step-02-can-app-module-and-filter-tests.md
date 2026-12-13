@@ -4,7 +4,7 @@ Refactor means reorganising code.
 
 ## Weakness of Step 1
 
-1. When a frame arrives, the interrupt copies it into one variable (`rxData`) and sets a flag. Your main loop prints it later. If two frames arrive before the main loop gets to the print, the second overwrites the first, and the first is gone with no error. Step 1 never shows this only because you send one frame every 500 ms. Send a burst of frames and it breaks.
+1. When a frame arrives, the interrupt copies it into one variable (`rxData`) and sets a flag. The main loop prints it later. If two frames arrive before the main loop gets to the print, the second overwrites the first, and the first is gone with no error. Step 1 never shows this only because you send one frame every 500 ms. Send a burst of frames and it breaks.
 
 2. bxCAN has hardware filters that was set to "accept-all" (mask = 0), so a frame can be rejected was not demonstrated.
 
