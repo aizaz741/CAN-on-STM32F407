@@ -20,6 +20,8 @@
 #include "main.h"
 #include "can_app.h"
 #include "can_selftest.h"
+#include "can_stress.h"
+
 /* Private includes ----------------------------------------------------------*/
 /* USER CODE BEGIN Includes */
 #include <stdio.h>
@@ -105,6 +107,14 @@ int main(void)
   printf("\r\n=== bxCAN loopback, 500 kbit/s ===\r\n");
   if (can_app_init(&hcan1) != HAL_OK) Error_Handler();
   if (!can_selftest_run()) HAL_GPIO_WritePin(LED_RED_PORT, LED_RED_PIN, GPIO_PIN_SET);
+  {
+    stress_result_t r;
+    bool ok = true;
+    ok &= can_stress_run(1000,  1, 2, &r);  can_stress_print("Baseline: 1 frame, 2 ms gap", &r);
+    ok &= can_stress_run(10000, 8, 1, &r);  can_stress_print("Stress: 10000 frames, bursts of 8", &r);
+    ok &= can_stress_overload();
+    if (!ok) HAL_GPIO_WritePin(LED_RED_PORT, LED_RED_PIN, GPIO_PIN_SET);
+  }
   /* USER CODE END 2 */
 
   /* Infinite loop */
@@ -137,7 +147,7 @@ int main(void)
 	           (unsigned long)s.tx_err, (unsigned long)s.rx_dropped);
 	    HAL_GPIO_TogglePin(LED_GREEN_PORT, LED_GREEN_PIN);
 	  }
-    /* USER CODE END 3 */
+  /* USER CODE END 3 */
   }
 }
 
@@ -212,7 +222,7 @@ static void MX_CAN1_Init(void)
   hcan1.Init.AutoWakeUp = DISABLE;
   hcan1.Init.AutoRetransmission = ENABLE;
   hcan1.Init.ReceiveFifoLocked = DISABLE;
-  hcan1.Init.TransmitFifoPriority = DISABLE;
+  hcan1.Init.TransmitFifoPriority = ENABLE;
   if (HAL_CAN_Init(&hcan1) != HAL_OK)
   {
     Error_Handler();

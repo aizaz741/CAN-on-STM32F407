@@ -5,6 +5,7 @@
  */
 #ifndef CAN_APP_H
 #define CAN_APP_H
+#define CAN_APP_RX_QUEUE_LEN  16U   /* power of two */
 
 #include "main.h"
 #include <stdbool.h>
@@ -16,6 +17,7 @@ typedef struct
   bool     ext;
   uint8_t  dlc;       /* 0..8 */
   uint8_t  data[8];
+  uint32_t rx_cycles;   /* DWT->CYCCNT when the ISR queued it (RX only) */
 } can_frame_t;
 
 typedef struct
@@ -25,6 +27,9 @@ typedef struct
   uint32_t rx_ok;       /* frames that passed the HW filter and were queued */
   uint32_t rx_dropped;  /* passed the filter but SW queue was full */
 } can_stats_t;
+
+/** Number of free TX mailboxes (0..3). */
+uint32_t can_app_tx_free(void);
 
 /** Applies accept-all filter, starts CAN, enables RX FIFO0 interrupt. */
 HAL_StatusTypeDef can_app_init(CAN_HandleTypeDef *hcan);

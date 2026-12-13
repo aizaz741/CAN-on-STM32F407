@@ -9,7 +9,8 @@
 #include "can_app.h"
 #include <string.h>
 
-#define RX_QUEUE_LEN  16U   /* must be a power of two */
+//#define RX_QUEUE_LEN  16U   /* must be a power of two */
+#define RX_QUEUE_LEN  CAN_APP_RX_QUEUE_LEN      /* replaces the old #define */
 
 static CAN_HandleTypeDef *s_can;
 
@@ -67,10 +68,18 @@ HAL_StatusTypeDef can_app_init(CAN_HandleTypeDef *hcan)
   s_stats.tx_err = 0;
   s_stats.rx_ok = 0;
   s_stats.rx_dropped = 0;
+  CoreDebug->DEMCR |= CoreDebug_DEMCR_TRCENA_Msk;
+  DWT->CYCCNT = 0;
+  DWT->CTRL  |= DWT_CTRL_CYCCNTENA_Msk;
 
   if (can_app_filter_accept_all() != HAL_OK) return HAL_ERROR;
   if (HAL_CAN_Start(s_can) != HAL_OK)        return HAL_ERROR;
   return HAL_CAN_ActivateNotification(s_can, CAN_IT_RX_FIFO0_MSG_PENDING);
+}
+
+uint32_t can_app_tx_free(void)
+{
+  return HAL_CAN_GetTxMailboxesFreeLevel(s_can);
 }
 
 HAL_StatusTypeDef can_app_send(const can_frame_t *frame)
@@ -132,6 +141,7 @@ void HAL_CAN_RxFifo0MsgPendingCallback(CAN_HandleTypeDef *hcan)
     f->ext = (h.IDE == CAN_ID_EXT);
     f->id  = f->ext ? h.ExtId : h.StdId;
     f->dlc = (uint8_t)h.DLC;
+    f->rx_cycles = DWT->CYCCNT;
     memcpy(f->data, d, 8);
 
     s_head = next;
